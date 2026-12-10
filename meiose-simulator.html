@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Meiose-Simulator</title>
+<style>
+:root{--g:#2e7d32;--gl:#e8f3e8;--ink:#1d2a1d;--mut:#586858;--line:#cfdccf;--red:#d64541;--blue:#2f6fd1;--amb:#e8a21a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f3f6f2;color:var(--ink)}
+main{max-width:560px;margin:0 auto;padding:10px 12px 40px}
+h1{font-size:1.25rem;margin:4px 0 8px}
+h2{font-size:1.1rem;margin:0 0 6px;line-height:1.25}
+.top{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.seg{display:flex;border:1.5px solid var(--g);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:#fff;color:var(--g);padding:9px 12px;font:inherit;font-size:.9rem;min-height:44px;cursor:pointer}
+.seg button.on{background:var(--g);color:#fff}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0}
+summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}
+.fig{background:#fff;border:1px solid var(--line);border-radius:12px;margin-top:10px;overflow:hidden}
+svg{display:block;width:100%;height:auto;max-height:72vh}
+.nav{display:flex;gap:8px;align-items:center;margin:10px 0 6px}
+.nav button{flex:1;min-height:48px;border-radius:10px;border:0;background:var(--g);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+.nav button:disabled{background:#b9c8b9;cursor:default}
+.nav span{flex:0 0 auto;color:var(--mut);font-size:.9rem;min-width:70px;text-align:center}
+.stepper{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px}
+.stepper button{flex:none;min-height:36px;padding:0 10px;border-radius:18px;border:1.5px solid var(--line);background:#fff;font:inherit;font-size:.82rem;cursor:pointer}
+.stepper button.on{background:var(--g);border-color:var(--g);color:#fff}
+.stepper button.m2{border-style:dashed}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.chips span{background:var(--gl);border-radius:14px;padding:2px 10px;font-size:.82rem}
+.note{background:#fff4d6;border-left:4px solid var(--amb);padding:6px 10px;border-radius:6px;margin:8px 0;font-size:.93rem}
+.prob{background:#e8f0fd;border-left:4px solid var(--blue);padding:8px 12px;border-radius:6px;margin:8px 0}
+.ein{background:var(--gl);border-left:4px solid var(--g);padding:8px 12px;border-radius:6px;margin:8px 0}
+.ein ul{margin:4px 0 0;padding-left:18px}
+.opts label{display:flex;align-items:center;gap:10px;min-height:44px}
+.opts input{width:22px;height:22px}
+button.sec{min-height:44px;padding:0 14px;border-radius:10px;border:1.5px solid var(--g);background:#fff;color:var(--g);font:inherit;font-weight:600;cursor:pointer}
+.quiz button{display:block;width:100%;text-align:left;margin:6px 0;min-height:44px;padding:8px 12px;border-radius:10px;border:1.5px solid var(--line);background:#fff;font:inherit;cursor:pointer}
+.quiz button.ok{background:#dff3df;border-color:var(--g)}
+.quiz button.no{background:#fde4e2;border-color:var(--red)}
+.fb{margin:6px 0 0;font-size:.93rem}
+table{border-collapse:collapse;width:100%;font-size:.88rem;margin:6px 0}
+th,td{border:1px solid var(--line);padding:5px 6px;text-align:left}
+th{background:var(--gl)}
+.pun td,.pun th{text-align:center;font-size:1rem}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px}
+textarea{width:100%;min-height:90px;font:inherit;font-size:16px;border:1.5px solid var(--line);border-radius:8px;padding:8px}
+.leg p{margin:6px 0;font-size:.93rem}
+:focus-visible{outline:3px solid #1b5fd0;outline-offset:2px}
+[hidden]{display:none!important}
+.subbox{background:#fff;border:1px solid var(--line);border-radius:12px;padding:6px 12px 8px;margin-top:8px}
+.subbox input{width:100%;height:36px;accent-color:var(--g);margin:0}
+.marks{display:flex;justify-content:space-between;gap:6px}
+.marks button{flex:1;border:0;background:none;font:inherit;font-size:.8rem;color:var(--mut);padding:4px 0;cursor:pointer;line-height:1.25}
+.marks button:first-child{text-align:left}.marks button:last-child{text-align:right}
+.marks button.on{color:var(--g);font-weight:700}
+#info details{margin-top:4px}
+#more p{margin:6px 0}
+dl.gl{margin:4px 0;font-size:.93rem}dl.gl dt{font-weight:700;margin-top:6px}dl.gl dd{margin:0 0 0 0}
+</style>
+</head>
+<body>
+<main>
+<div class="top">
+  <h1>Meiose-Simulator</h1>
+  <div class="seg" id="modeSeg" role="group" aria-label="Keimzellbildung">
+    <button data-m="sperm" class="on">Spermatogenese</button>
+    <button data-m="egg">Oogenese</button>
+  </div>
+</div>
+
+<details class="card opts" id="probs">
+  <summary>Probleme einbauen</summary>
+  <label><input type="checkbox" id="o_tri"> Dreierpaar: Chromosom 3-fach (Trisomie)</label>
+  <label><input type="checkbox" id="o_noco"> Kein Crossing-over</label>
+  <label><input type="checkbox" id="o_nos"> S-Phase fällt aus</label>
+  <label><input type="checkbox" id="o_poison"> Spindelgift (z. B. Colchicin) in Meiose I</label>
+  <button class="sec" id="dice">Zufall neu würfeln</button>
+</details>
+
+<div class="fig"><svg id="svg" viewBox="0 0 360 400" role="img" aria-label="Zelle mit Chromosomen"></svg></div>
+<div class="subbox" id="subBox" hidden>
+  <input type="range" id="slider" min="0" max="2" step="any" value="0" aria-label="Teilschritt der Phase">
+  <div class="marks" id="marks"></div>
+</div>
+
+<div class="nav">
+  <button id="prev">‹ Zurück</button><span id="cnt"></span><button id="next">Weiter ›</button>
+</div>
+<div class="stepper" id="stepper"></div>
+
+<details class="card leg">
+  <summary>Legende &amp; Begriffe</summary>
+  <p><span class="sw" style="background:var(--red)"></span>Chromosom von der Mutter · <span class="sw" style="background:var(--blue)"></span>von dem Vater · <span class="sw" style="background:var(--amb)"></span>zusätzliches drittes Chromosom (nur bei Trisomie)</p>
+  <p><b>Chromatid:</b> ein DNA-„Faden“. Zwei <b>Schwesterchromatiden</b> hängen am <b>Zentromer</b> (dunkler Punkt) zusammen; zusammen bilden sie ein Chromosom in X-Form.</p>
+  <p><b>Homologe Chromosomen:</b> Chromosomenpaar – eins von der Mutter, eins vom Vater. Sie tragen dieselben Gene.</p>
+  <p><b>Gen:</b> Abschnitt der DNA mit der „Bauanleitung“ für ein Merkmal. Hier sitzt ein Gen am Ende des langen Chromosoms.</p>
+  <p><b>Allel:</b> Variante eines Gens. Die Buchstaben <b>A</b> und <b>a</b> am Ende des langen Arms sind zwei verschiedene Allele desselben Gens.</p>
+  <p><b>Beschriftung:</b> Die kleine Zahl <b>1</b> am kurzen Arm ist die Nummer des Chromosomenpaars (Autosom, Körperchromosom). Beide homologen Chromosomen tragen dieselbe Nummer. Die <b>Gonosomen</b> (Geschlechtschromosomen) heißen <b>X</b> (mittel) und <b>Y</b> (kurz).</p>
+  <p><b>Spindel:</b> Netz aus Fasern (graue Linien), das von den Zentrosomen (Punkte mit Strahlen) ausgeht und Chromosomen bzw. Chromatiden zieht.</p>
+  <p><b>n / 2n:</b> n = ein Chromosomensatz (hier 2 Chromosomen), 2n = zwei Sätze (hier 4). <b>c:</b> DNA-Menge; 1c = ein Chromatid je Chromosom des einfachen Satzes.</p>
+  <p><b>Modell:</b> Zur Übersicht hat die Zelle nur 4 Chromosomen. Beim Menschen sind es 46.</p>
+</details>
+
+<section class="card" id="info">
+  <h2 id="ttl"></h2>
+  <div class="chips" id="chips"></div>
+  <div id="extra0"></div>
+  <p id="txt" style="margin:6px 0"></p>
+  <div id="prb"></div>
+  <details id="moreBox"><summary>Mehr erfahren</summary><div id="more" style="font-size:.95rem"></div></details>
+  <details><summary>Glossar</summary><dl class="gl" id="gloss"></dl></details>
+</section>
+<div id="extra"></div>
+</main>
+
+<script>
+{
+const NS='http://www.w3.org/2000/svg',D=Math.PI/180;
+const $=s=>document.querySelector(s);
+const mk=(n,a,p)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e};
+const COL={M:'#d64541',P:'#2f6fd1',E:'#e8a21a'},ALL={M:'A',P:'a',E:'A'};
+const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let mode='sperm',opt={tri:0,noco:0,nos:0,poison:0},step=0,seed=Math.floor(Math.random()*1e9)+1,sim,quizDone=false;
+
+/* ---------- Simulation (Logik) ---------- */
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function build(){
+  const r=rng(seed),chrs=[];
+  const mkc=(kind,o,p,q)=>{const c={id:chrs.length,kind,o,p,q,ch:[],phi:r()*360,flip:r()<.5?1:-1,cu:(r()-.5)*1.4,ph2:[r()*360,r()*360]};
+    for(let j=0;j<(opt.nos?1:2);j++)c.ch.push({id:'t'+c.id+'_'+j,chr:c,j,d0:o,d1:o});chrs.push(c);return c};
+  const R=mkc('auto','M',34,56),B=mkc('auto','P',34,56),E=opt.tri?mkc('auto','E',34,56):null;
+  const X1=mkc('X','M',25,42),X2=mode==='sperm'?mkc('Y','P',11,20):mkc('X','P',25,42);
+  const auto=chrs.filter(c=>c.kind==='auto'),gon=[X1,X2];
+  const autoOrder=E?[E,R,B]:[R,B];
+  let co=null;
+  if(!opt.noco){const a=R.ch[R.ch.length-1],b=B.ch[0];a.d1=B.o;b.d1=R.o;co=[a,b]}
+  const sideI={};
+  do{auto.forEach(c=>sideI[c.id]=r()<.5?0:1)}while(auto.every(c=>sideI[c.id]===sideI[auto[0].id]));
+  const s=r()<.5?0:1;sideI[X1.id]=s;sideI[X2.id]=1-s;
+  chrs.forEach(c=>{const s2=r()<.5?0:1;if(c.ch.length===2){c.ch[0].s2=s2;c.ch[1].s2=1-s2}else c.ch[0].s2=s2});
+  const cellI=c=>opt.poison?0:sideI[c.id];
+  const fin={0:[],1:[],2:[],3:[]};
+  chrs.forEach(c=>c.ch.forEach(t=>fin[cellI(c)+2*t.s2].push(t)));
+  const perm=chrs.map((_,i)=>i);for(let i=perm.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[perm[i],perm[j]]=[perm[j],perm[i]]}
+  sim={chrs,auto,gon,autoOrder,co,sideI,cellI,fin,perm,tri:!!E,gx:E?92:100};
+}
+const gAu=cid=>sim.fin[cid].filter(t=>t.chr.kind==='auto'),gGo=cid=>sim.fin[cid].filter(t=>t.chr.kind!=='auto');
+const gtxt=cid=>(gAu(cid).map(t=>ALL[t.d1]).join(', ')||'–')+' · '+(gGo(cid).map(t=>t.chr.kind).join(', ')||'–');
+function gstat(cid){const a=gAu(cid).length,g=gGo(cid).length;
+  if(a===1&&g===1)return{s:'normal',l:'normal (n)',ok:1};
+  if(a===2&&g===2)return{s:'2n',l:'2n: doppelter Chromosomensatz'};
+  const s=[],l=[];
+  if(a===2){s.push('n+1');l.push('n+1: Autosom doppelt')}if(a===0){s.push('n−1');l.push('n−1: Autosom fehlt')}
+  if(g===0){s.push('Gonosom fehlt');l.push('Gonosom fehlt')}if(g===2){s.push('Gonosom doppelt');l.push('Gonosom doppelt')}
+  return{s:s.join('/'),l:l.join(', ')}}
+
+/* ---------- Texte ---------- */
+const M1=()=>mode==='egg';
+const LI=['g1','s','g2','p1a','p1b','p1c','m1','a1','t1a','t1b','p2a','p2b','m2','a2','t2a','t2b','res','rev'];
+const IDX={};LI.forEach((k,i)=>IDX[k]=i);
+const E=()=>'';
+const ST=[
+{s:'G1',gl:['Interphase','G1-Phase','Körperzelle','diploid (2n)','homolog','Chromosom','Chromatid','Chromatin','Zellkern','Gen','Allel','Autosom','Gonosom','Meiose','haploid (n)'],n:'Interphase: G1-Phase (Ausgangszelle)',subs:[{k:'g1',
+ t:()=>'Eine Körperzelle ist diploid (2n): Ihre Chromosomen liegen als homologe Paare vor – je eines von der Mutter (rot) und vom Vater (blau). Im Zellkern ist das Erbmaterial entspiralisiert, jedes Chromosom besteht noch aus einem Chromatid.',
+ m:()=>'Das lange Chromosom ist ein Autosom (Paar Nr. 1). Es trägt ein Gen: Das rote Chromosom hat das Allel A, das blaue das Allel a. Das zweite Paar sind die Gonosomen (Geschlechtschromosomen): '+(M1()?'XX (weibliche Zelle).':'XY (männliche Zelle).')}]},
+{s:'S',gl:['S-Phase','DNA-Replikation','Chromatid','Schwesterchromatiden','Zentromer','c (DNA-Menge)'],n:'Interphase: S-Phase (DNA-Replikation)',subs:[{k:'s',
+ t:()=>'Die DNA wird verdoppelt: Jedes Chromosom besteht nun aus zwei identischen Schwesterchromatiden, die am Zentromer zusammenhängen. Die Chromosomenzahl bleibt 2n, die DNA-Menge verdoppelt sich.',
+ m:()=>'Es gibt nur diese eine Replikation, aber zwei Teilungen. Deshalb halbiert sich der Chromosomensatz in der Meiose.'}]},
+{s:'G2',gl:['G2-Phase','Zentrosom','Meiose','Reduktionsteilung','Äquationsteilung'],n:'Interphase: G2-Phase',subs:[{k:'g2',
+ t:()=>'Die Zelle wächst weiter und bereitet die Teilung vor. Das Zentrosom (späterer Spindelpol) ist verdoppelt. Damit endet die Interphase – jetzt beginnt die Meiose.',
+ m:()=>'Die Meiose besteht aus zwei aufeinanderfolgenden Teilungen: Meiose I (Reduktionsteilung) und Meiose II (Äquationsteilung).'}]},
+{s:'Pro I',gl:['Prophase','homolog','Tetrade','Crossing-over','Chiasma','Nicht-Schwesterchromatiden','Rekombination','Kernhülle','Zentrosom','Zellpol','Spindelapparat','Mikrotubuli'],n:'Meiose I – Prophase I',subs:[
+ {k:'p1a',sn:'Paarung',
+  t:()=>'Die Chromosomen verkürzen und verdicken sich. Homologe Chromosomen lagern sich eng aneinander: Es entsteht eine Tetrade aus vier Chromatiden.',
+  m:()=>'Diese Paarung gibt es nur in der Meiose I. Die Gonosomen X und Y paaren sich nur an einem kleinen Abschnitt, weil sie nicht vollständig homolog sind.'},
+ {k:'p1b',sn:'Crossing-over',
+  t:()=>opt.noco?'Ohne Crossing-over bleiben alle Chromatiden unverändert.':'Zwischen Chromatiden der homologen Chromosomen werden Abschnitte ausgetauscht (Crossing-over). Die Kreuzungsstellen heißen Chiasmata. Hier trägt ein Chromatid des roten Chromosoms nun das Allel a, ein Chromatid des blauen das Allel A. Schwesterchromatiden sind in diesem Abschnitt danach nicht mehr identisch.',
+  m:()=>'Crossing-over (Rekombination) findet zwischen Nicht-Schwesterchromatiden statt und kann an mehreren Stellen auftreten. Es ist eine Ursache dafür, dass Keimzellen genetisch verschieden sind.'},
+ {k:'p1c',sn:'Spindelbildung',
+  t:()=>'Die Kernhülle löst sich auf. Die Zentrosomen wandern zu den Zellpolen und bauen den Spindelapparat auf.',
+  m:()=>'Die Spindel besteht aus Mikrotubuli. Sie setzen später an den Zentromeren der Chromosomen an.'}]},
+{s:'Meta I',gl:['Metaphase','Tetrade','Äquatorialebene','Spindelapparat','Zentromer','Zufallsverteilung'],n:'Meiose I – Metaphase I',subs:[{k:'m1',
+ t:()=>'Die Tetraden liegen in der Äquatorialebene. Jedes Chromosom ist mit Spindelfasern an einen Pol gebunden, beide Schwesterchromatiden am selben Pol. Welches homologe Chromosom zu welchem Pol zeigt, ist Zufall. Probiere „Zufall neu würfeln“.',
+ m:()=>'Diese zufällige Anordnung heißt Zufallsverteilung. Bei n Chromosomenpaaren gibt es 2ⁿ Möglichkeiten (Mensch: 2²³ ≈ 8,4 Millionen).'}]},
+{s:'Ana I',gl:['Anaphase','homolog','Zellpol','Zentromer','Schwesterchromatiden','Chromosomensatz'],n:'Meiose I – Anaphase I',subs:[{k:'a1',
+ t:()=>'Die homologen Chromosomen werden voneinander getrennt und zu den Polen gezogen. Die Zentromere teilen sich nicht: Die Schwesterchromatiden bleiben zusammen.',
+ m:()=>'Hier wird der Chromosomensatz halbiert. Welche mütterlichen und väterlichen Chromosomen zusammen in eine Zelle kommen, entscheidet der Zufall.'}]},
+{s:'Telo I',gl:['Telophase','Zytokinese','Reduktionsteilung','haploid (n)','Chromosomensatz','Kernhülle'],gle:['Polkörperchen','Zytoplasma'],n:'Meiose I – Telophase I',subs:[
+ {k:'t1a',sn:'Einschnürung',
+  t:()=>opt.poison?'Ohne Spindel wurden die Chromosomen nicht getrennt. Die Zelle schnürt sich nicht ein.':'Die Chromosomen haben die Zellpole erreicht. Die Zytokinese beginnt: Die Zelle schnürt sich ein.'+(M1()?' Die Einschnürung liegt nicht in der Mitte, sondern weit am Rand der Zelle.':''),
+  m:()=>M1()&&!opt.poison?'Warum so ungleich? Die Spindel liegt bei der Eizellbildung nicht in der Zellmitte, sondern dicht am Rand. Deshalb verläuft die Teilungsebene weit außen und fast das gesamte Zytoplasma bleibt in einer Zelle.':''},
+ {k:'t1b',sn:'Zytokinese abgeschlossen',
+  t:()=>opt.poison?'Die Zelle hat sich nicht geteilt. Der Chromosomensatz bleibt doppelt (2n).':'Zwei Tochterzellen sind entstanden. Jede enthält von jedem homologen Paar nur noch ein Chromosom – noch mit zwei Chromatiden. Der Chromosomensatz ist halbiert (n): Reduktionsteilung. Um die Chromosomen bildet sich wieder eine Kernhülle.'+(M1()?' Die große Zelle (Vorstufe der Eizelle) behält fast das gesamte Zytoplasma mit den Nährstoffvorräten. Das kleine erste Polkörperchen erhält kaum Zytoplasma.':''),
+  m:()=>'Zwischen Meiose I und II gibt es keine DNA-Replikation.'}]},
+{s:'Pro II',gl:['Prophase','Kernhülle','Zentrosom','Zellpol','Spindelapparat'],n:'Meiose II – Prophase II',subs:[
+ {k:'p2a',sn:'Kernhülle noch vorhanden',
+  t:()=>'Die Chromosomen liegen noch im Zellkern und bleiben verdichtet. Das Zentrosom hat sich verdoppelt. Vorher gab es keine S-Phase.',
+  m:()=>'Bei manchen Lebewesen bildet sich nach der Meiose I keine vollständige Kernhülle. Dann entfällt die Auflösung in der Prophase II.'},
+ {k:'p2b',sn:'Kernhülle löst sich auf',
+  t:()=>'Die Kernhülle löst sich erneut auf. Die Zentrosomen wandern zu gegenüberliegenden Polen. In jeder Zelle entsteht eine neue Spindel, quer zur ersten.',
+  m:E}]},
+{s:'Meta II',gl:['Metaphase','Äquatorialebene','Schwesterchromatiden','Crossing-over','Mitose'],gle:['Polkörperchen'],n:'Meiose II – Metaphase II',subs:[{k:'m2',
+ t:()=>'Die Chromosomen liegen in der Äquatorialebene; an jedem Chromatid setzt eine Spindelfaser von einem der beiden Pole an. Der Ablauf erinnert stark an die Mitose. In der Mitose werden aber genetisch identische Schwesterchromatiden getrennt. In der Meiose II sind die Schwesterchromatiden nach dem Crossing-over nicht mehr (durchgehend) genetisch identisch. Schau auf die Buchstaben an den Enden!',
+ m:()=>'In der Mitose entstehen die Schwesterchromatiden in der S-Phase als exakte Kopien und bleiben es. In der Meiose haben sie vor Meiose II in der Prophase I Abschnitte mit dem homologen Chromosom getauscht.'}]},
+{s:'Ana II',gl:['Anaphase','Zentromer','Schwesterchromatiden','Zellpol','Äquationsteilung'],gle:['Polkörperchen'],n:'Meiose II – Anaphase II',subs:[{k:'a2',
+ t:()=>'Die Zentromere teilen sich, die Schwesterchromatiden werden getrennt und zu den Polen gezogen. Jedes Chromatid gilt jetzt als eigenes Chromosom.',
+ m:()=>'Welches der beiden Chromatiden zu welchem Pol wandert, ist Zufall.'}]},
+{s:'Telo II',gl:['Telophase','Zytokinese','Kernhülle','haploid (n)','Keimzelle'],gle:['Eizelle','Polkörperchen','Zytoplasma','Befruchtung'],gls:['Spermium'],n:'Meiose II – Telophase II',subs:[
+ {k:'t2a',sn:'Einschnürung',
+  t:()=>'Die Chromosomen haben die Pole erreicht. Die Zytokinese beginnt: '+(opt.poison?'Die Zelle schnürt sich ein.':'Beide Zellen schnüren sich ein.')+(M1()&&!opt.poison?' Auch hier liegt die Einschnürung bei der künftigen Eizelle weit am Rand.':''),
+  m:E},
+ {k:'t2b',sn:'Zytokinese abgeschlossen',
+  t:()=>(opt.poison?'Es sind nur zwei Zellen mit doppeltem Chromosomensatz (2n) entstanden.':M1()?'Es sind eine Eizelle und drei Polkörperchen entstanden. Die Eizelle behält fast das gesamte Zytoplasma. Die drei Polkörperchen haben kaum Zytoplasma und sterben ab. Sie dienen nur dazu, die überzähligen Chromosomen abzugeben, ohne dass die Eizelle Zytoplasma verliert.':'Es sind vier Zellen mit einfachem Chromosomensatz (n) entstanden, jedes Chromosom nur noch mit einem Chromatid.')+' Um die Chromosomen bildet sich eine Kernhülle. Die Zellen sind genetisch verschieden.',
+  m:()=>M1()?'Warum ist die Eizelle so groß? Nach der Befruchtung muss sie den jungen Embryo in den ersten Tagen versorgen – mit Nährstoffen und Zellbestandteilen aus ihrem Zytoplasma. Würde das Zytoplasma auf vier Zellen verteilt, wäre keine gut ausgestattet. Beim Menschen wird die Meiose II erst nach dem Eindringen eines Spermiums abgeschlossen.':'Spermien: Aus den vier Zellen entwickeln sich Spermien mit Kopf und Geißel.'}]},
+{s:'Ergebnis',gl:['Keimzelle','Eizelle','Spermium','Gonosom','Befruchtung','Zygote','Punnett-Quadrat'],gle:['Polkörperchen'],n:'Ergebnis: Keimzellen und Geschlecht',subs:[{k:'res',
+ t:()=>M1()?'Aus einer Zelle sind eine Eizelle und drei Polkörperchen entstanden. Die Eizelle enthält nur ein Geschlechtschromosom: immer ein X.':'Aus einer Zelle sind vier genetisch verschiedene Spermien entstanden. Die Hälfte trägt normalerweise ein X, die Hälfte ein Y.',
+ m:E}]},
+{s:'Rückblick',gl:['Zufallsverteilung','Crossing-over','Reduktionsteilung','Äquationsteilung','Schwesterchromatiden'],n:'Rückblick: Problemfrage',subs:[{k:'rev',t:E,m:E}]}
+];
+const PR={
+ s:()=>opt.nos?'Problem aktiv – S-Phase fällt aus: Die DNA wird nicht verdoppelt, jedes Chromosom bleibt ein einzelnes Chromatid.':'',
+ p1a:()=>opt.tri?'Problem aktiv – Dreierpaar: Das Chromosom liegt dreifach vor. Alle drei lagern sich zusammen (Trivalent).':'',
+ p1b:()=>opt.noco?'Problem aktiv – Kein Crossing-over: Es werden keine Abschnitte ausgetauscht. Die Schwesterchromatiden bleiben identisch, es entstehen weniger verschiedene Keimzellen.':'',
+ p1c:()=>opt.poison?'Problem aktiv – Spindelgift: Die Spindelfasern können nicht aufgebaut werden.':'',
+ m1:()=>(opt.tri?'Problem aktiv – Dreierpaar: Zwei der drei homologen Chromosomen zeigen zu einem Pol, das dritte zum anderen (2 : 1). ':'')+(opt.poison?'Problem aktiv – Spindelgift: Ohne Spindelfasern kann kein Chromosom an einen Pol gebunden werden.':''),
+ a1:()=>(opt.tri?'Problem aktiv – Dreierpaar: Ein Pol erhält zwei, der andere nur ein Chromosom. Die Verteilung ist ungleich. ':'')+(opt.poison?'Problem aktiv – Spindelgift: Ohne Spindel findet keine Trennung statt.':''),
+ t1a:()=>opt.poison?'Problem aktiv – Spindelgift: Keine Trennung, daher auch keine Zellteilung.':'',
+ t1b:()=>opt.tri&&!opt.poison?'Problem aktiv – Dreierpaar: Eine Zelle hat nun zwei dieser Chromosomen, die andere nur eins.':'',
+ m2:()=>opt.noco?'Hinweis: Ohne Crossing-over sind die Schwesterchromatiden noch identisch.':'',
+ a2:()=>opt.nos?'Problem aktiv – S-Phase fällt aus: Es gibt keine Schwesterchromatiden. Ganze Chromosomen wandern zufällig zu einem Pol.':'',
+ t2b:()=>opt.tri&&!opt.poison&&!opt.nos?'Problem aktiv – Dreierpaar: Zwei Keimzellen haben ein Chromosom zu viel (n+1), zwei sind normal (n).':''
+};
+const GL=[
+['Allel',/Allel/,'Variante eines Gens. Hier gibt es die Allele A und a.'],
+['Anaphase',/Anaphase/,'Phase, in der Chromosomen (Meiose I) bzw. Chromatiden (Meiose II) zu den Zellpolen gezogen werden.'],
+['Äquationsteilung',/Äquationsteilung/,'Die Meiose II: Die Chromosomenzahl bleibt gleich (n bleibt n), getrennt werden die Schwesterchromatiden.'],
+['Äquatorialebene',/Äquatorialebene/,'Gedachte Ebene in der Mitte zwischen den beiden Zellpolen. Dort ordnen sich die Chromosomen in der Metaphase an.'],
+['Autosom',/Autosom|Körperchromosom/,'Körperchromosom, also kein Geschlechtschromosom. Hier: das lange Chromosom (Paar Nr. 1).'],
+['Befruchtung',/Befruchtung/,'Verschmelzung von Eizelle und Spermium. Dabei entsteht wieder eine diploide Zelle (2n).'],
+['c (DNA-Menge)',/\(\d(?:,\d)?c\)/,'Maß für die DNA-Menge. 1c ist die DNA-Menge eines einfachen Chromosomensatzes, bei dem jedes Chromosom nur ein Chromatid hat.'],
+['Chiasma',/Chiasma/,'Kreuzungsstelle zweier Chromatiden homologer Chromosomen, an der beim Crossing-over Abschnitte ausgetauscht werden (Mehrzahl: Chiasmata).'],
+['Chromatid',/Chromatid/,'Längshälfte eines Chromosoms, die genau ein DNA-Molekül enthält. Nach der S-Phase besteht ein Chromosom aus zwei Chromatiden.'],
+['Chromatin',/Chromatin/,'Erbmaterial aus DNA und Proteinen im Zellkern. In der Interphase ist es aufgelockert, vor der Teilung verdichtet es sich zu Chromosomen.'],
+['Chromosom',/Chromosom/,'Träger der Erbinformation aus DNA und Proteinen. Es besteht aus einem Chromatid oder (nach der S-Phase) aus zwei Schwesterchromatiden.'],
+['Chromosomensatz',/Chromosomensatz|Chromosomensätze/,'Ein vollständiger Satz aller verschiedenen Chromosomen einer Art (n). Hier: zwei Chromosomen, beim Menschen 23.'],
+['Crossing-over',/Crossing-over/,'Austausch von Abschnitten zwischen Chromatiden homologer Chromosomen in der Prophase I. Dadurch entstehen neue Allelkombinationen.'],
+['diploid (2n)',/diploid|\b2n\b/,'Mit zwei Chromosomensätzen – einem von der Mutter und einem vom Vater. Hier: 4 Chromosomen, beim Menschen 46.'],
+['DNA-Replikation',/Replikation/,'Verdopplung der DNA in der S-Phase. Danach besteht jedes Chromosom aus zwei identischen Schwesterchromatiden.'],
+['Eizelle',/Eizelle/,'Weibliche Keimzelle. Sie ist groß, weil sie fast das gesamte Zytoplasma mit Nährstoffvorräten erhält.'],
+['G1-Phase',/G1-Phase/,'Abschnitt der Interphase vor der DNA-Replikation. Die Zelle wächst.'],
+['G2-Phase',/G2-Phase/,'Abschnitt der Interphase nach der DNA-Replikation. Die Zelle bereitet die Teilung vor.'],
+['Gen',/\bGens?\b/,'Abschnitt der DNA mit der Information für ein Merkmal. Ein Gen kann in verschiedenen Varianten (Allelen) vorliegen.'],
+['Gonosom',/Gonosom|Geschlechtschromosom/,'Geschlechtschromosom (X oder Y). Frauen haben XX, Männer XY.'],
+['haploid (n)',/haploid|\(n\)/,'Mit nur einem Chromosomensatz. Keimzellen sind haploid. Hier: 2 Chromosomen, beim Menschen 23.'],
+['homolog',/homolog/,'Homologe Chromosomen bilden ein Paar: eines von der Mutter, eines vom Vater. Sie sind gleich gebaut und tragen dieselben Gene, aber eventuell verschiedene Allele.'],
+['Interphase',/Interphase/,'Zeit zwischen zwei Teilungen (G1-, S- und G2-Phase). Die Zelle wächst und verdoppelt ihre DNA.'],
+['Keimzelle',/Keimzelle/,'Geschlechtszelle (Eizelle oder Spermium). Sie ist haploid (n).'],
+['Kernhülle',/Kernhülle/,'Doppelte Membran, die den Zellkern umgibt. Sie löst sich in der Prophase auf und bildet sich in der Telophase neu.'],
+['Körperzelle',/Körperzelle/,'Jede Zelle des Körpers, die keine Keimzelle ist. Körperzellen sind diploid (2n).'],
+['Meiose',/Meiose/,'Zwei aufeinanderfolgende Teilungen, bei denen aus einer diploiden Zelle haploide, genetisch verschiedene Keimzellen entstehen.'],
+['Metaphase',/Metaphase/,'Phase, in der die Chromosomen in der Äquatorialebene angeordnet sind.'],
+['Mikrotubuli',/Mikrotubuli/,'Röhrenförmige Eiweißfasern. Aus ihnen bestehen die Spindelfasern.'],
+['Mitose',/Mitose/,'Kernteilung von Körperzellen. Es entstehen zwei genetisch identische Tochterzellen mit gleicher Chromosomenzahl.'],
+['Oogenese',/Oogenese/,'Bildung von Eizellen. Aus einer Zelle entstehen eine Eizelle und drei Polkörperchen.'],
+['Polkörperchen',/Polkörperchen/,'Kleine Zelle, die bei der Eizellbildung entsteht. Sie nimmt überzählige Chromosomen auf, erhält kaum Zytoplasma und stirbt ab.'],
+['Prophase',/Prophase/,'Erste Phase einer Teilung: Die Chromosomen verdichten sich, die Kernhülle löst sich auf, die Spindel entsteht.'],
+['Punnett-Quadrat',/Punnett/,'Tabelle, in der alle Keimzellen der Mutter und des Vaters kombiniert werden. So lassen sich Wahrscheinlichkeiten ablesen.'],
+['Reduktionsteilung',/Reduktionsteilung/,'Die Meiose I: Die homologen Chromosomen werden getrennt, der Chromosomensatz wird halbiert (2n wird n).'],
+['Rekombination',/Rekombination/,'Neukombination von Erbanlagen, z. B. durch Crossing-over oder die Zufallsverteilung der Chromosomen.'],
+['S-Phase',/S-Phase/,'Abschnitt der Interphase, in dem die DNA verdoppelt wird (Synthese-Phase).'],
+['Schwesterchromatiden',/Schwesterchromatid/,'Die beiden Chromatiden eines Chromosoms. Sie entstehen in der S-Phase als Kopien und hängen am Zentromer zusammen.'],
+['Spermatogenese',/Spermatogenese/,'Bildung von Spermien. Aus einer Zelle entstehen vier Spermien.'],
+['Spermium',/Spermi/,'Männliche Keimzelle mit Kopf und Geißel. Sie enthält entweder ein X- oder ein Y-Chromosom.'],
+['Spindelapparat',/Spindel(?!gift)/,'Netz aus Spindelfasern (Mikrotubuli) zwischen den Zellpolen. Die Fasern setzen an den Zentromeren an und ziehen Chromosomen bzw. Chromatiden auseinander.'],
+['Spindelgift',/Spindelgift|Colchicin/,'Stoff, der den Aufbau der Spindel verhindert, z. B. Colchicin aus der Herbstzeitlose. Ohne Spindel werden die Chromosomen nicht getrennt.'],
+['Telophase',/Telophase/,'Letzte Phase einer Teilung: Die Chromosomen sind an den Polen, Kernhüllen bilden sich, die Zelle schnürt sich durch (Zytokinese).'],
+['Tetrade',/Tetrade/,'Zwei eng aneinandergelagerte homologe Chromosomen mit zusammen vier Chromatiden (je zwei Schwesterchromatiden).'],
+['Trisomie',/Trisomie|Dreierpaar/,'Ein Chromosom liegt dreifach statt zweifach vor (z. B. Trisomie 21).'],
+['Trivalent',/Trivalent/,'Drei aneinandergelagerte homologe Chromosomen, wenn ein Chromosom dreifach vorliegt.'],
+['Zellkern',/Zellkern|\bKern\b/,'Bereich der Zelle mit dem Erbmaterial, umgeben von der Kernhülle.'],
+['Zellpol',/\bPol(e|en)?\b|Zellpol|Spindelpol/,'Die beiden gegenüberliegenden Enden der Spindel, zu denen die Chromosomen bzw. Chromatiden gezogen werden.'],
+['Zentromer',/Zentromer/,'Einschnürungsstelle des Chromosoms (in der Abbildung der dunkle Punkt). Hier hängen die Schwesterchromatiden zusammen und hier setzen die Spindelfasern an.'],
+['Zentrosom',/Zentrosom/,'Bildungszentrum der Spindel (Punkt mit Strahlen). Es verdoppelt sich vor der Teilung; die beiden Zentrosomen wandern zu den Zellpolen.'],
+['Zufallsverteilung',/Zufall/,'In der Meiose I wird zufällig verteilt, welches Chromosom eines homologen Paares in welche Tochterzelle kommt.'],
+['Zytokinese',/Zytokinese|Einschnürung/,'Teilung des Zytoplasmas: Die Zelle schnürt sich ein und durch, sodass getrennte Tochterzellen entstehen.'],
+['Zygote',/Zygote/,'Befruchtete Eizelle. Sie ist diploid (2n); aus ihr entwickelt sich der neue Organismus.'],
+['Nicht-Schwesterchromatiden',/Nicht-Schwester/,'Chromatiden, die zu verschiedenen homologen Chromosomen gehören (eines vom mütterlichen, eines vom väterlichen Chromosom). Zwischen ihnen findet das Crossing-over statt.'],
+['Zytoplasma',/Zytoplasma/,'Inhalt der Zelle außerhalb des Zellkerns, u. a. mit Nährstoffen und Zellbestandteilen.']
+];
+const GL_BASE=['Allel','Autosom','Chromatid','Chromosom','Gen','Gonosom','Zentromer'];
+
+/* ---------- Entitäten und Tweening ---------- */
+const svg=$('#svg');
+const gCellS=mk('g',{},svg),gCell=mk('g',{},svg),gNuc=mk('g',{},svg),gPl=mk('g',{},svg),gFib=mk('g',{},svg),gCent=mk('g',{},svg),gCh=mk('g',{},svg),gLab=mk('g',{},svg);
+const TY={
+ cell:{pos:['x','y','rx','ry'],fade:['al','nu','tl'],init:{x:180,y:200,rx:10,ry:10,al:0,nu:0,tl:0}},
+ ch:{pos:['x','y','a','b','w','cu','sc','cx'],fade:['al'],init:{x:180,y:200,a:0,b:0,w:5,cu:0,sc:1,cx:0,al:0}},
+ cent:{pos:['x','y'],fade:['al'],init:{x:180,y:200,al:0}},
+ lab:{pos:['x','y'],fade:['al'],init:{x:180,y:200,al:0}},
+ pl:{pos:['x1','y1','x2','y2'],fade:['al'],init:{x1:0,y1:0,x2:0,y2:0,al:0}}
+};
+const ents={};
+function addEnt(key,type){
+  const e={type,cur:{...TY[type].init},from:{},to:{},els:[],data:null};
+  if(type==='cell'){e.els=[mk('ellipse',{fill:'#fff6d5'},gCell),mk('ellipse',{fill:'rgba(255,255,255,.6)',stroke:'#9a8f60','stroke-width':1.5,'stroke-dasharray':'5 4'},gNuc),mk('path',{d:'M0 0C0 30 -14 55 0 85S14 140 0 170',fill:'none',stroke:'#8a7a3a','stroke-width':3,'stroke-linecap':'round'},gCell),mk('ellipse',{fill:'none',stroke:'#8a7a3a','stroke-width':4},gCellS)]}
+  if(type==='ch'){const g=mk('g',{},gCh);const st={fill:'none','stroke-linecap':'round','stroke-linejoin':'round'};
+    e.els=[g,mk('path',st,g),mk('path',st,g),mk('path',st,g),mk('circle',{fill:'#2b2b2b'},g),mk('text',{'text-anchor':'middle','dominant-baseline':'central','font-weight':'700',fill:'#1d1d1d'},g),mk('text',{'text-anchor':'middle','dominant-baseline':'central','font-weight':'600',fill:'#666'},g)];
+    const Q3=mk('path',st);g.insertBefore(Q3,e.els[4]);e.els.push(Q3,mk('text',{'text-anchor':'middle','dominant-baseline':'central','font-weight':'700',fill:'#1d1d1d'},g))}
+  if(type==='cent'){const g=mk('g',{},gCent);for(let i=0;i<7;i++)mk('line',{x1:0,y1:0,x2:Math.cos(i*Math.PI/3.5)*10,y2:Math.sin(i*Math.PI/3.5)*10,stroke:'#999','stroke-width':1},g);mk('circle',{r:4,fill:'#444'},g);e.els=[g]}
+  if(type==='lab')e.els=[mk('text',{'text-anchor':'middle',fill:'#3a3a3a'},gLab)];
+  if(type==='pl')e.els=[mk('line',{stroke:'#999','stroke-dasharray':'6 5','stroke-width':1.2},gPl)];
+  ents[key]=e;return e}
+['c0','c1','c2','c3'].forEach(k=>addEnt(k,'cell'));
+['p0','p1','p2','p3'].forEach(k=>addEnt(k,'cent'));
+for(let i=0;i<10;i++)addEnt('l'+i,'lab');
+['pl0','pl1'].forEach(k=>addEnt(k,'pl'));
+const fibEls=[...Array(30)].map(()=>mk('line',{stroke:'#8d8d8d','stroke-width':1,opacity:0},gFib));
+let fibOld=[],fibNew=[],fibT=1;
+
+function arm(s,ang,len,t0,t1){
+  const L=len*s.sc,dx=Math.cos(ang),dy=Math.sin(ang),n=Math.max(2,Math.ceil((t1-t0)*8)),pts=[];
+  for(let i=0;i<=n;i++){const t=t0+(t1-t0)*i/n,o=s.cu*L*Math.sin(Math.PI*t);pts.push((s.x+dx*L*t-dy*o).toFixed(1)+' '+(s.y+dy*L*t+dx*o).toFixed(1))}
+  return'M'+pts.join('L')}
+function render(e){
+  const c=e.cur,t=e.type;
+  if(t==='cell'){const[a,n,tl,so]=e.els;
+    for(const z of[a,so]){z.setAttribute('cx',c.x);z.setAttribute('cy',c.y);z.setAttribute('rx',Math.max(0,c.rx));z.setAttribute('ry',Math.max(0,c.ry));z.setAttribute('opacity',c.al);z.style.display=c.al<.01?'none':''}
+    a.setAttribute('cx',c.x);a.setAttribute('cy',c.y);a.setAttribute('rx',Math.max(0,c.rx));a.setAttribute('ry',Math.max(0,c.ry));a.setAttribute('opacity',c.al);a.style.display=c.al<.01?'none':'';
+    n.setAttribute('cx',c.x);n.setAttribute('cy',c.y);n.setAttribute('rx',Math.max(0,c.rx*.62));n.setAttribute('ry',Math.max(0,c.ry*.62));n.setAttribute('opacity',c.nu*c.al);n.style.display=c.nu*c.al<.01?'none':'';
+    tl.setAttribute('transform','translate('+c.x+' '+(c.y+c.ry-2)+')');tl.setAttribute('opacity',c.tl*c.al);tl.style.display=c.tl*c.al<.01?'none':''}
+  if(t==='ch'){const q=e.data,[g,P,Q1,Q2,cen,tx,tp,Q3,tx2]=e.els;if(!q)return;
+    if(c.al<.02){g.style.display='none';return}g.style.display='';g.setAttribute('opacity',c.al);
+    const ch=q.chr,au=ch.kind==='auto',sw=au&&q.d0!==q.d1,cx=Math.max(0,Math.min(1,c.cx)),W=c.w*c.sc,f=.35;
+    P.setAttribute('d',arm(c,c.a,ch.p,0,1));P.setAttribute('stroke',COL[ch.o]);P.setAttribute('stroke-width',W);
+    Q1.setAttribute('d',arm(c,c.b,ch.q,0,f));Q1.setAttribute('stroke',COL[ch.o]);Q1.setAttribute('stroke-width',W);
+    const dq=arm(c,c.b,ch.q,f,1);
+    Q2.setAttribute('d',dq);Q2.setAttribute('stroke',COL[au?q.d0:ch.o]);Q2.setAttribute('stroke-width',W);
+    Q3.style.display=sw&&cx>.01?'':'none';if(sw){Q3.setAttribute('d',dq);Q3.setAttribute('stroke',COL[q.d1]);Q3.setAttribute('stroke-width',W);Q3.setAttribute('opacity',cx)}
+    cen.setAttribute('cx',c.x);cen.setAttribute('cy',c.y);cen.setAttribute('r',Math.max(1.6,W*.55));
+    const d=ch.q*c.sc+Math.max(6,9*c.sc+2),X=c.x+Math.cos(c.b)*d,Y=c.y+Math.sin(c.b)*d,fs=Math.max(8,12*Math.min(1,c.sc+.2)).toFixed(1);
+    for(const z of[tx,tx2]){z.setAttribute('x',X);z.setAttribute('y',Y);z.setAttribute('font-size',fs)}
+    tx.textContent=au?ALL[q.d0]:ch.kind;tx.setAttribute('opacity',sw?1-cx:1);
+    tx2.textContent=sw?ALL[q.d1]:'';tx2.setAttribute('opacity',sw?cx:0);
+    if(au&&c.sc>=.5){const dp=ch.p*c.sc+8;tp.setAttribute('x',c.x+Math.cos(c.a)*dp);tp.setAttribute('y',c.y+Math.sin(c.a)*dp);tp.setAttribute('font-size',9);tp.textContent='1'}else tp.textContent=''}
+  if(t==='cent'){const g=e.els[0];g.setAttribute('transform','translate('+c.x+' '+c.y+')');g.setAttribute('opacity',c.al);g.style.display=c.al<.01?'none':''}
+  if(t==='lab'){const x=e.els[0];x.setAttribute('x',c.x);x.setAttribute('y',c.y);x.setAttribute('opacity',c.al);x.style.display=c.al<.01?'none':''}
+  if(t==='pl'){const l=e.els[0];l.setAttribute('x1',c.x1);l.setAttribute('y1',c.y1);l.setAttribute('x2',c.x2);l.setAttribute('y2',c.y2);l.setAttribute('opacity',c.al);l.style.display=c.al<.01?'none':''}
+}
+function rFib(){
+  let i=0;
+  const draw=(list,al)=>list.forEach(f=>{const e=ents[f.id];if(!e||i>=30)return;const l=fibEls[i++];
+    l.setAttribute('x1',f.px);l.setAttribute('y1',f.py);l.setAttribute('x2',e.cur.x);l.setAttribute('y2',e.cur.y);l.setAttribute('opacity',al*e.cur.al*.8)});
+  draw(fibOld,1-fibT);draw(fibNew,fibT);
+  for(;i<30;i++)fibEls[i].setAttribute('opacity',0)}
+const LP=['t','anchor','size','bold'];
+const FLD=e=>TY[e.type].pos.concat(TY[e.type].fade);
+const wrapTo=(v,ref)=>ref+(((v-ref)%(2*Math.PI)+3*Math.PI)%(2*Math.PI)-Math.PI);
+let states=[];
+function resolveAll(){
+  states=[];let prev={e:{},fib:[]};
+  for(const id in ents)prev.e[id]={...TY[ents[id].type].init,t:''};
+  FL.forEach(fl=>{const L=layout(fl.k),S={e:{},fib:L.fib};
+    for(const id in ents){const e=ents[id],ty=TY[e.type],tg=L.e[id],b=prev.e[id],v={...b};
+      if(!tg)ty.fade.forEach(x=>v[x]=0);
+      else{
+        if(b.al<.03&&(tg.al||0)>.03){const src=tg.spawn&&prev.e[tg.spawn];
+          ty.pos.forEach(x=>{const w=src&&src.al>.03&&src[x]!==undefined?src[x]:(tg[x]!==undefined?tg[x]:b[x]);b[x]=w;v[x]=w})}
+        for(const x in tg)if(ty.pos.includes(x)||ty.fade.includes(x))v[x]=tg[x];
+        if(e.type==='ch'){v.a=wrapTo(v.a,b.a);v.b=wrapTo(v.b,b.b)}
+        if(e.type==='lab'){v.t=tg.t;v.anchor=tg.anchor||'middle';v.size=tg.size||12;v.bold=tg.bold?1:0}}
+      S.e[id]=v}
+    states.push(S);prev=S})}
+function setLab(e,v){const x=e.els[0];if(x.textContent!==(v.t||''))x.textContent=v.t||'';x.setAttribute('text-anchor',v.anchor||'middle');x.setAttribute('font-size',v.size||12);x.setAttribute('font-weight',v.bold?700:400);e.lp={t:v.t,anchor:v.anchor,size:v.size,bold:v.bold}}
+function apply(A,B,t){
+  for(const id in ents){const e=ents[id],a=A.e[id],b=B.e[id];if(!a||!b)continue;
+    FLD(e).forEach(x=>e.cur[x]=a[x]+(b[x]-a[x])*t);
+    if(e.type==='lab')setLab(e,t<.5?(a.al>.03?a:b):(b.al>.03?b:a));
+    render(e)}
+  fibOld=A.fib;fibNew=B.fib;fibT=t;rFib()}
+let t0=0,dur=0,raf=0,TA=null,TB=null,slA=null;
+const ease=p=>p<.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2;
+function tick(now){
+  const p=dur?Math.min(1,(now-t0)/dur):1,q=ease(p);apply(TA,TB,q);
+  if(slA)$('#slider').value=slA[0]+(slA[1]-slA[0])*q;
+  if(p<1)raf=requestAnimationFrame(tick)}
+function tweenTo(n,instant,sl){
+  cancelAnimationFrame(raf);
+  const T=states[n],P=states[Math.max(0,n-1)],F={e:{},fib:fibT>.5?fibNew:fibOld},B={e:{},fib:T.fib};
+  for(const id in ents){const e=ents[id],c={...e.cur,...(e.lp||{})},tg=T.e[id],tv={...tg};
+    if(c.al<.03&&tg.al>.03){const p=P.e[id];TY[e.type].pos.forEach(x=>c[x]=n>0?p[x]:tg[x])}
+    if(e.type==='ch'){tv.a=wrapTo(tv.a,c.a);tv.b=wrapTo(tv.b,c.b)}
+    if(e.type==='lab'&&tg.al>.03)LP.forEach(x=>c[x]=tg[x]);
+    F.e[id]=c;B.e[id]=tv}
+  TA=F;TB=B;slA=sl||null;
+  t0=performance.now();dur=(instant||reduce)?0:1300;raf=requestAnimationFrame(tick)}
+function scrub(base,v){
+  cancelAnimationFrame(raf);
+  const i0=Math.min(Math.floor(v),Math.max(0,Math.ceil(v)-1)),t=v-i0;
+  apply(states[base+i0],states[Math.min(states.length-1,base+i0+1)],t)}
+
+/* ---------- Layout je Schritt ---------- */
+function cellsFor(st){
+  const sp=mode==='sperm',po=opt.poison;
+  if(st==='one')return{c0:{x:180,y:200,rx:160,ry:160}};
+  if(st==='I'){if(po)return{c0:{x:180,y:200,rx:155,ry:155}};
+    return sp?{c0:{x:180,y:100,rx:90,ry:90},c1:{x:180,y:300,rx:90,ry:90}}:{c0:{x:180,y:135,rx:115,ry:115},c1:{x:180,y:328,rx:38,ry:38}}}
+  if(po)return sp?{c0:{x:98,y:200,rx:88,ry:88},c2:{x:262,y:200,rx:88,ry:88}}:{c0:{x:130,y:200,rx:112,ry:112},c2:{x:300,y:200,rx:40,ry:40}};
+  return sp?{c0:{x:98,y:100,rx:80,ry:80},c2:{x:262,y:100,rx:80,ry:80},c1:{x:98,y:300,rx:80,ry:80},c3:{x:262,y:300,rx:80,ry:80}}
+           :{c0:{x:118,y:135,rx:100,ry:100},c2:{x:290,y:135,rx:40,ry:40},c1:{x:140,y:328,rx:34,ry:34},c3:{x:225,y:328,rx:34,ry:34}}}
+const scFor=(g,n)=>Math.min(1,g.rx/115,(2*g.rx-24)/(Math.max(n,1)*90));
+
+function pinch(G,pairs,ax){const R={},[pc,pr,po]=ax==='x'?['x','rx','ry']:['y','ry','rx'];
+  pairs.forEach(([ia,ib])=>{const a=G[ia],b=G[ib];if(!a||!b)return;
+    const lo=Math.min(a[pc]-a[pr],b[pc]-b[pr]),hi=Math.max(a[pc]+a[pr],b[pc]+b[pr]),ra=a[pr]+12,rb=b[pr]+12;
+    R[ia]=Object.assign({},a,{[pr]:ra,[po]:a[po]+6});R[ib]=Object.assign({},b,{[pr]:rb,[po]:b[po]+6});
+    if(a[pc]<b[pc]){R[ia][pc]=lo+ra;R[ib][pc]=hi-rb}else{R[ia][pc]=hi-ra;R[ib][pc]=lo+rb}});
+  return R}
+function fitPos(g,items,R,rot){
+  const n=items.length,r=n>1?R*(n>3?.44:.4):0,pts=[];
+  items.forEach((it,j)=>{const th=-Math.PI/2+2*Math.PI*j/Math.max(n,1)+.3,cx=g.x+Math.cos(th)*r,cy=g.y+Math.sin(th)*r,jit=((it.ph%40)-20)*D;
+    pts.push({cx,cy,ang:(n>1?th+Math.PI/2:-0.9)+jit+(rot||0),h:(it.p+it.q)/2})});
+  let sc=1;
+  for(;sc>.15;sc-=.02){if(pts.every(p=>[1,-1].every(sg=>{const ex=p.cx+sg*Math.cos(p.ang)*p.h*sc-g.x,ey=p.cy+sg*Math.sin(p.ang)*p.h*sc-g.y;
+    return Math.hypot(ex,ey)<=R-7-p.h*sc*.18}))) break}
+  return{pts,sc:Math.min(sc,1)}}
+function layout(k){
+  const L={e:{},fib:[]},idx=IDX[k],{chrs,auto,gon,co}=sim,po=!!opt.poison,spm=mode==='sperm';
+  const T=(t,o)=>{L.e[t.id]=Object.assign({al:1,w:5.5,cu:0,sc:1,cx:(co&&(t===co[0]||t===co[1])&&idx>=4)?1:0},o)};
+  const cell=(id,g,o)=>{L.e[id]=Object.assign({x:g.x,y:g.y,rx:g.rx,ry:g.ry,al:1,nu:0,tl:0},o)};
+  const cent=(id,x,y,sw)=>{L.e[id]={x,y,al:1};if(sw)L.e[id].spawn=sw};
+  const lab=(id,x,y,t,o)=>{L.e[id]=Object.assign({x,y,al:1,t},o)};
+  const free=(c,px,py,sc,ph,o)=>{const sh=(c.q-c.p)/2*sc;c.ch.forEach(t=>{const ang=(ph+(c.ch.length===2?(t.j?8:-8):0))*D;
+    T(t,Object.assign({x:px-Math.cos(ang)*sh,y:py-Math.sin(ang)*sh,a:ang+Math.PI,b:ang,sc},o))})};
+  const ring=(g,n,j)=>{if(n<=1)return[g.x,g.y];const r=(n>3?.38:.33)*g.rx,th=-Math.PI/2+2*Math.PI*j/n+.3;return[g.x+Math.cos(th)*r,g.y+Math.sin(th)*r]};
+  const polesII=g=>[[g.x-g.rx+12,g.y],[g.x+g.rx-12,g.y]];
+  const grp=(list,i)=>list.filter(c=>sim.cellI(c)===i);
+
+  if(idx<=2){
+    cell('c0',cellsFor('one').c0,{nu:1});
+    chrs.forEach(c=>{const n=chrs.length,th=(sim.perm[c.id]+.5)/n*2*Math.PI+.4,rad=n>4?52:44,px=180+Math.cos(th)*rad,py=200+Math.sin(th)*rad;
+      c.ch.forEach(t=>{const rep=idx>=1,sis=t.j===1,ang=c.phi*D,sh=(c.q-c.p)/2,off=sis&&rep?4:0;
+        T(t,{x:px-Math.cos(ang)*sh+Math.cos(ang+1.57)*off,y:py-Math.sin(ang)*sh+Math.sin(ang+1.57)*off,a:ang+Math.PI,b:ang,w:idx>=2?2.4:1.8,cu:c.cu,al:(sis&&!rep)?0:1})})});
+    cent('p0',idx===2?172:180,84);if(idx===2)cent('p1',188,84);
+    if(idx===0)lab('l0',180,318,'Zellkern mit Chromatin');
+    if(idx===2)lab('l0',180,62,'Zentrosomen');
+  }else if(idx<=5){
+    cell('c0',cellsFor('one').c0,{nu:idx<5?1:0});
+    const gx=[sim.tri?110:116,240];
+    [sim.autoOrder,gon].forEach((list,gi)=>{const m=list.length;list.forEach((c,i)=>{const hx=(i-(m-1)/2)*12;
+      c.ch.forEach(t=>{const two=c.ch.length===2;T(t,{x:gx[gi]+hx+(two?(t.j-.5)*5:0),y:200-(c.q-c.p)/2,a:-Math.PI/2,b:Math.PI/2})})})});
+    if(co&&idx>=4){const[ta,tb]=co,dx=L.e[tb.id].x-L.e[ta.id].x,tl=Math.atan(dx/2/(.35*co[0].chr.q));
+      L.e[ta.id].b=Math.PI/2-tl;L.e[ta.id].a=L.e[ta.id].b+Math.PI;L.e[tb.id].b=Math.PI/2+tl;L.e[tb.id].a=L.e[tb.id].b+Math.PI}
+    if(idx===3){lab('l0',gx[0],274,sim.tri?'Trivalent':'Tetrade');lab('l1',gx[1],274,'Gonosomen-Paar')}
+    if(idx===4)lab('l0',gx[0],274,opt.noco?'kein Crossing-over':'Chiasma (Crossing-over)');
+    if(idx===5){lab('l0',180,382,'Spindelpole',{size:11})}
+    if(idx<5){cent('p0',172,84);cent('p1',188,84)}else{cent('p0',180,52);cent('p1',180,348)}
+  }else if(k==='m1'||k==='a1'||k==='t1a'){
+    if(k==='t1a'&&!po){
+      if(spm){const P=pinch(cellsFor('I'),[['c0','c1']],'y');cell('c0',P.c0);cell('c1',P.c1,{spawn:'c0'})}
+      else{cell('c0',{x:180,y:148,rx:128,ry:122});cell('c1',{x:180,y:318,rx:82,ry:60},{spawn:'c0'})}
+      lab('l0',180,spm?207:238,'Einschnürung',{size:11,bold:1});
+    }else cell('c0',cellsFor('one').c0);
+    cent('p0',180,52);cent('p1',180,348);
+    const cxs=[sim.tri?(k==='m1'?100:108):105,245];
+    [auto,gon].forEach((list,gi)=>{const by=[[],[]];list.forEach(c=>by[sim.sideI[c.id]].push(c));
+      by.forEach((arr,s)=>arr.forEach((c,j)=>{const x=cxs[gi]+(j-(arr.length-1)/2)*(k==='m1'?60:52);
+        const y=(k==='m1'||po)?200+(s?34:-34):k==='a1'?(s?310:90):(s?(spm?320:328):80),d=s?-Math.PI/2:Math.PI/2;
+        let X=x,sc=1;
+        if(k==='t1a'&&!po){const side=[...auto,...gon].filter(cc=>sim.sideI[cc.id]===s),ii=side.indexOf(c),bud=!spm&&s,spc=bud?(side.length>2?40:52):(side.length>2?58:64);
+          X=180+(ii-(side.length-1)/2)*spc;sc=bud?(side.length>2?.6:.7):.8}
+        c.ch.forEach(t=>{const h=(40+(c.ch.length===2?(t.j?5:-5):0))*D,ab=c.flip>0?[d-h,d+h]:[d+h,d-h];T(t,{x:X,y,a:ab[0],b:ab[1],sc})});
+        if(!po&&k!=='t1a')L.fib.push({id:c.ch[0].id,px:180,py:s?348:52})}))});
+    if(k==='m1'){L.e.pl0={x1:20,y1:200,x2:340,y2:200,al:1};lab('l0',180,390,'gestrichelt: Äquatorialebene',{size:10})}
+  }else if(k==='t1b'||k==='p2a'||k==='p2b'){
+    const G=cellsFor('I'),p2=k==='p2b';
+    Object.keys(G).forEach(id=>{const kk=+id[1],g=G[id],list=grp(chrs,kk),sc=scFor(g,list.length),m=g.ry>50?14:7,yp=kk===0?g.y-g.ry+m:g.y+g.ry-m;
+      cell(id,g,{nu:p2?0:1});
+      const R=(p2?.8:.62)*Math.min(g.rx,g.ry),F=fitPos(g,list.map(c=>({p:c.p,q:c.q,ph:c.phi})),R,p2?.5:0);
+      list.forEach((c,j)=>{const P=F.pts[j];free(c,P.cx,P.cy,F.sc,P.ang/D,{w:p2?5:4.5,cu:p2?0:c.cu*.2})});
+      if(k==='t1b')cent('p'+kk,g.x,yp);
+      else if(k==='p2a'){cent('p'+kk,g.x-7,yp);cent('p'+(kk+2),g.x+7,yp,'p'+kk)}
+      else{const[l,r]=polesII(g);cent('p'+kk,l[0],l[1]);cent('p'+(kk+2),r[0],r[1],'p'+kk)}});
+    if(M1()&&!po)lab('l0',228,334,'Polkörperchen',{anchor:'start',size:11});
+  }else if(k==='m2'||k==='a2'){
+    const G=cellsFor('I');Object.keys(G).forEach(id=>cell(id,G[id]));
+    Object.keys(G).forEach(id=>{const kk=+id[1],g=G[id],list=grp(chrs,kk),n=list.length,sc=scFor(g,n),sp=Math.min(90*sc+8,(2*g.ry-28)/Math.max(n,1)),[pl,pr]=polesII(g);
+      cent('p'+kk,pl[0],pl[1]);cent('p'+(kk+2),pr[0],pr[1]);
+      if(k==='m2')L.e['pl'+kk]={x1:g.x,y1:g.y-g.ry+8,x2:g.x,y2:g.y+g.ry-8,al:1};
+      list.forEach((c,j)=>{const sy=g.y+(j-(n-1)/2)*sp,yc=sy-c.flip*(c.q-c.p)/2*sc;
+        c.ch.forEach(t=>{const two=c.ch.length===2;let o;
+          if(k==='m2'){o={x:g.x,y:yc,b:(c.flip*90+(two?c.flip*(t.s2?-6:6):0))*D,sc,w:5.5};o.a=o.b+Math.PI}
+          else{const dir=t.s2?1:-1,x=g.x+dir*g.rx*.42,d=t.s2?Math.PI:0,h=45*D,ab=c.flip>0?[d-h,d+h]:[d+h,d-h];o={x,y:sy,a:ab[0],b:ab[1],sc,w:5.5}}
+          T(t,o);L.fib.push({id:t.id,px:t.s2?pr[0]:pl[0],py:t.s2?pr[1]:pl[1]})})})});
+    if(k==='m2'&&!po)lab('l0',180,spm?204:272,'Äquatorialebenen',{size:9});
+    if(M1()&&!po)lab('l1',224,334,'Polkörperchen',{anchor:'start',size:10});
+  }else if(k==='t2a'||k==='t2b'){
+    const G0=cellsFor('II'),G=k==='t2a'?pinch(G0,[['c0','c2'],['c1','c3']],'x'):G0;
+    Object.keys(G).forEach(id=>{const g=G[id],list=sim.fin[+id[1]],n=list.length,sc=scFor(g,Math.max(1,Math.ceil(n/2)));
+      cell(id,g,{nu:k==='t2b'?1:0,spawn:id==='c2'?'c0':id==='c3'?'c1':undefined});
+      const G0g=G0[id],F=fitPos(G0g,list.map(t=>({p:t.chr.p,q:t.chr.q,ph:t.chr.ph2[t.j]})),.62*Math.min(G0g.rx,G0g.ry));
+      list.forEach((t,j)=>{const P=F.pts[j],sh=(t.chr.q-t.chr.p)/2*F.sc;
+        T(t,{x:P.cx-Math.cos(P.ang)*sh,y:P.cy-Math.sin(P.ang)*sh,a:P.ang+Math.PI,b:P.ang,sc:F.sc,w:4.5,cu:t.chr.cu*.2})})});
+    if(k==='t2b'&&M1()){if(po)lab('l0',300,255,'Polkörperchen',{size:11});
+      else{lab('l0',118,252,'Eizelle',{size:12,bold:1});lab('l1',290,192,'Polkörperchen',{size:11});lab('l2',132,382,'Polkörperchen',{size:11});lab('l3',232,382,'Polkörperchen',{size:11})}}
+  }else{
+    const sp=mode==='sperm',po=opt.poison,pos={};
+    if(sp){const ids=po?[0,2]:[0,2,1,3],xs=po?[110,250]:[52,140,228,316];ids.forEach((id,i)=>pos[id]={x:xs[i],y:po?118:105,rx:po?46:34,ry:po?34:24,tail:1})}
+    else{pos[0]={x:125,y:178,rx:105,ry:105};const o=po?[2]:[2,1,3],ys=po?[178]:[78,178,278];o.forEach((id,i)=>pos[id]={x:300,y:ys[i],rx:30,ry:30})}
+    Object.keys(pos).forEach((id,i)=>{const p=pos[id],list=sim.fin[+id],n=list.length;
+      cell('c'+id,p,{tl:p.tail?1:0});
+      list.forEach((t,j)=>{const c=t.chr;
+        if(sp||p.rx<50){const sc=.3,sx=Math.min(16,(2*p.rx-14)/Math.max(n,1)),x=p.x+(j-(n-1)/2)*sx,yc=p.y-c.flip*(c.q-c.p)/2*sc;
+          T(t,{x,y:yc,b:c.flip*90*D,a:c.flip*90*D+Math.PI,sc,w:8})}
+        else{const[px,py]=ring(p,n,j);free(c,px,py,.8,c.ph2[t.j],{w:5})&&0;
+          const ang=c.ph2[t.j]*D,sh=(c.q-c.p)/2*.8;T(t,{x:px-Math.cos(ang)*sh,y:py-Math.sin(ang)*sh,a:ang+Math.PI,b:ang,sc:.8,w:5.5})}})});
+    const ids=Object.keys(pos).map(Number);
+    if(sp){ids.forEach((id,i)=>{const p=pos[id];lab('l'+(i*2),p.x,298,gtxt(id),{size:po?13:11.5,bold:1});lab('l'+(i*2+1),p.x,316,gstat(id).s,{size:10.5})});lab('l9',180,34,po?'Keimzellen mit doppeltem Satz':'Spermien',{size:14,bold:1})}
+    else{ids.forEach((id,i)=>{const p=pos[id];if(id===0){lab('l0',125,305,gtxt(0),{size:13,bold:1});lab('l1',125,323,gstat(0).s,{size:11})}
+      else{lab('l'+(i*2),300,p.y+46,gtxt(id),{size:11,bold:1});lab('l'+(i*2+1),300,p.y+59,gstat(id).s,{size:10})}});
+      lab('l9',125,56,'Eizelle',{size:14,bold:1});lab('l8',300,22,po?'Polkörperchen':'3 Polkörperchen',{size:12})}
+  }
+  return L}
+
+/* ---------- Chips ---------- */
+const nlab={4:'2n',2:'n',5:'2n+1',3:'n+1',1:'n−1'};
+function chips(k){
+  const idx=IDX[k],tdAll=sim.chrs.reduce((a,c)=>a+c.ch.length,0),cs=[];
+  if(idx<=7)cs.push([sim.chrs.length,idx===0?sim.chrs.length:tdAll]);
+  else if(idx<=13){const n=opt.poison?1:2;for(let i=0;i<n;i++){const l=sim.chrs.filter(c=>sim.cellI(c)===i);cs.push([l.length,l.reduce((a,c)=>a+c.ch.length,0)])}}
+  else[0,1,2,3].forEach(i=>{if(sim.fin[i].length||(i===0))cs.push([sim.fin[i].length,sim.fin[i].length])});
+  const fm=(a)=>{const c=a[1]/2;return a[0]+' Chromosomen'+(nlab[a[0]]?' ('+nlab[a[0]]+')':'')+', '+a[1]+' Chromatiden ('+(Number.isInteger(c)?c:c.toFixed(1).replace('.',','))+'c)'};
+  const same=cs.every(a=>a[0]===cs[0][0]&&a[1]===cs[0][1]);
+  if(same)return[(cs.length>1?'Je Zelle: ':'Zelle: ')+fm(cs[0])];
+  return cs.map((a,i)=>'Zelle '+(i+1)+': '+fm(a))}
+
+/* ---------- Zusatzinhalte ---------- */
+function resHTML(){
+  const ids=[0,1,2,3].filter(i=>sim.fin[i].length||i===0);
+  const nm=i=>mode==='sperm'?'Spermium '+(ids.indexOf(i)+1):(i===0?'Eizelle':'Polkörperchen '+ids.indexOf(i));
+  let h='<div class="card"><b>Keimzellen dieser Simulation</b><table><tr><th>Zelle</th><th>Allele · Gonosomen</th><th>Bewertung</th></tr>'+ids.map(i=>'<tr><td>'+(opt.poison&&mode==='sperm'?'Keimzelle '+(ids.indexOf(i)+1):nm(i))+'</td><td>'+gtxt(i)+'</td><td>'+gstat(i).l+'</td></tr>').join('')+'</table>';
+  if(mode==='sperm'){const nx=ids.filter(i=>{const g=gGo(i);return g.length===1&&g[0].chr.kind==='X'}).length,ny=ids.filter(i=>{const g=gGo(i);return g.length===1&&g[0].chr.kind==='Y'}).length;
+    h+='<p style="margin:4px 0">Hier tragen '+nx+' Spermien ein X und '+ny+' Spermien ein Y.</p>'}
+  h+='</div><div class="card"><b>Welches Geschlecht hat das Kind? – Wahrscheinlichkeiten</b>'+
+  '<svg viewBox="0 0 360 215" style="max-height:none;margin-top:6px"><g font-family="system-ui,sans-serif" text-anchor="middle">'+
+  '<text x="90" y="16" font-size="13" font-weight="700">Spermien (Vater XY)</text><text x="290" y="16" font-size="13" font-weight="700">Eizelle (Mutter XX)</text>'+
+  '<g stroke="#777" stroke-width="1.5" fill="none"><path d="M55 70L95 150"/><path d="M270 70L105 150"/><path d="M125 70L245 150"/><path d="M290 70L255 150"/></g>'+
+  [['55','X'],['125','Y'],['285','X']].map(a=>'<circle cx="'+a[0]+'" cy="52" r="18" fill="#fff6d5" stroke="#8a7a3a" stroke-width="2"/><text x="'+a[0]+'" y="58" font-size="16" font-weight="700">'+a[1]+'</text>').join('')+
+  [['100','XX','weiblich · 50 %'],['250','XY','männlich · 50 %']].map(a=>'<circle cx="'+a[0]+'" cy="165" r="20" fill="#fff6d5" stroke="#8a7a3a" stroke-width="2"/><text x="'+a[0]+'" y="171" font-size="16" font-weight="700">'+a[1]+'</text><text x="'+a[0]+'" y="206" font-size="12">'+a[2]+'</text>').join('')+
+  '</g></svg>'+
+  '<p style="margin:6px 0 2px">Punnett-Quadrat:</p><table class="pun"><tr><th></th><th>Spermium X</th><th>Spermium Y</th></tr><tr><th>Eizelle X</th><td>XX</td><td>XY</td></tr><tr><th>Eizelle X</th><td>XX</td><td>XY</td></tr></table>'+
+  '<p style="margin:4px 0 0">Von 4 Möglichkeiten sind 2 XX und 2 XY: je <b>50 %</b> Mädchen bzw. Junge. Das Geschlecht legt das Spermium fest, denn die Eizelle trägt immer ein X.</p></div>';
+  return h}
+function quizHTML(){
+  const good=opt.noco?'c':'b';
+  const o=[['a','Homologe Chromosomen werden getrennt.'],['b','Schwesterchromatiden werden getrennt. Sie sind nach dem Crossing-over nicht mehr (durchgehend) genetisch identisch.'],['c','Schwesterchromatiden werden getrennt. Sie sind wie in der Mitose genetisch identisch.'],['d','Die Chromosomen werden erneut verdoppelt und dann getrennt.']];
+  return'<div class="card quiz" data-good="'+good+'"><b>Aufgabe</b><p style="margin:4px 0">Was wird in der Anaphase II getrennt? Welche Aussage passt zu dem, was du siehst?</p>'+o.map(a=>'<button data-a="'+a[0]+'">'+a[1]+'</button>').join('')+'<p class="fb" id="fb"></p></div>'}
+const PROB='Aus einer einzigen Körperzelle entstehen vier Keimzellen – und keine gleicht der anderen. Wie ist das möglich, obwohl jede nur halb so viele Chromosomen hat wie die Ausgangszelle?';
+const EX={
+ g1:()=>'<div class="prob"><b>Problemfrage</b><p style="margin:4px 0 0">'+PROB+'</p></div><div class="ein"><b>Einordnung</b><ul><li><b>Wozu Meiose?</b> Aus diploiden Zellen (2n) entstehen haploide Keimzellen (n). Bei der Befruchtung verschmelzen zwei Keimzellen, so bleibt der Chromosomensatz über die Generationen gleich.</li><li>Außerdem entstehen genetisch verschiedene Keimzellen – eine Ursache für die Vielfalt unter Geschwistern.</li><li><b>Vorher:</b> In der Interphase wird in der S-Phase die DNA verdoppelt. Erst danach beginnt die Meiose.</li></ul></div>',
+ res:()=>'',
+ rev:()=>'<div class="prob"><b>Problemfrage</b><p style="margin:4px 0 0">'+PROB+'</p></div><textarea placeholder="Deine Antwort (wird nicht gespeichert)"></textarea><details style="margin-top:8px"><summary>Musterantwort anzeigen</summary><p>Die Keimzellen sind verschieden, weil (1) die homologen Chromosomen in Meiose I zufällig auf die beiden Tochterzellen verteilt werden und (2) beim Crossing-over Abschnitte zwischen homologen Chromosomen ausgetauscht werden. Dadurch sind auch die Schwesterchromatiden in Meiose II nicht mehr identisch.</p><p>Die Chromosomenzahl halbiert sich, weil auf eine Verdopplung der DNA (S-Phase) zwei Teilungen folgen: In Meiose I werden die homologen Chromosomen getrennt, in Meiose II die Schwesterchromatiden.</p></details><div style="margin-top:8px"><button class="sec" id="restart">Von vorn beginnen</button></div>'
+};
+
+/* ---------- UI ---------- */
+let sub=0;
+const FL=[];ST.forEach((p,i)=>p.subs.forEach((x,j)=>FL.push({i,j,k:x.k})));
+const fi=(i,j)=>FL.findIndex(f=>f.i===i&&f.j===j);
+function glossary(p){
+  const want=new Set([...(p.gl||[]),...((M1()?p.gle:p.gls)||[])]);
+  const pt=p.subs.map(x=>PR[x.k]?PR[x.k]():'').join(' ');
+  if(opt.tri&&/Dreierpaar/.test(pt)){want.add('Trisomie');if(/Trivalent/.test(pt))want.add('Trivalent')}
+  if(opt.poison&&/Spindelgift/.test(pt))want.add('Spindelgift');
+  return GL.filter(g=>want.has(g[0])).sort((a,b)=>a[0].localeCompare(b[0],'de')).map(g=>'<dt>'+g[0]+'</dt><dd>'+g[2]+'</dd>').join('')}
+function info(){
+  const p=ST[step],s=p.subs[sub],k=s.k,multi=p.subs.length>1;
+  $('#ttl').textContent=p.n+(multi?' ('+(sub+1)+'/'+p.subs.length+'): '+s.sn:'');
+  $('#txt').textContent=s.t();
+  $('#chips').innerHTML=chips(k).map(c=>'<span>'+c+'</span>').join('');
+  const pr=PR[k]?PR[k]():'';$('#prb').innerHTML=pr?'<div class="note">'+pr+'</div>':'';
+  if(multi)$('#marks').querySelectorAll('button').forEach((b,jj)=>b.classList.toggle('on',jj===sub));
+  $('#prev').disabled=step===0&&sub===0;$('#next').disabled=step===ST.length-1&&sub===p.subs.length-1}
+let shown=-1;
+function show(i,j,instant){
+  const same=i===step;
+  step=Math.max(0,Math.min(ST.length-1,i));
+  const p=ST[step],multi=p.subs.length>1,sl=$('#slider'),from=+sl.value;
+  sub=Math.max(0,Math.min(p.subs.length-1,j||0));
+  tweenTo(fi(step,sub),instant,multi&&same&&shown===step?[from,sub]:null);
+  if(!(multi&&same&&shown===step))sl.value=sub;
+  if(shown!==step||instant){shown=step;
+    const k=p.subs[0].k;
+    const mh=multi?p.subs.map((x,jj)=>'<p><b>'+(jj+1)+' · '+x.sn+':</b> '+x.t()+(x.m()?' '+x.m():'')+'</p>').join(''):(p.subs[0].m()?'<p>'+p.subs[0].m()+'</p>':'');
+    $('#more').innerHTML=mh;$('#moreBox').style.display=mh?'':'none';
+    $('#gloss').innerHTML=glossary(p);
+    $('#subBox').hidden=!multi;
+    if(multi){sl.max=p.subs.length-1;$('#marks').innerHTML=p.subs.map((x,jj)=>'<button data-j="'+jj+'">'+(jj+1)+' '+x.sn+'</button>').join('')}
+    $('#extra0').innerHTML=k==='g1'?EX.g1():k==='rev'?EX.rev():'';
+    $('#extra').innerHTML=k==='m2'?quizHTML():k==='res'?resHTML():'';
+    $('#cnt').textContent=(step+1)+' / '+ST.length;
+    document.querySelectorAll('#stepper button').forEach((b,jj)=>b.classList.toggle('on',jj===step));
+    const on=$('#stepper button.on');if(on&&on.scrollIntoView)on.scrollIntoView({block:'nearest',inline:'center'})}
+  info()}
+function nxt(){const p=ST[step];if(sub<p.subs.length-1)show(step,sub+1);else if(step<ST.length-1)show(step+1,0)}
+function prv(){if(sub>0)show(step,sub-1);else if(step>0)show(step-1,ST[step-1].subs.length-1)}
+function mkChEnts(){
+  for(const k in ents)if(ents[k].type==='ch'){ents[k].els[0].remove();delete ents[k]}
+  sim.chrs.forEach(c=>c.ch.forEach(t=>{const e=addEnt(t.id,'ch');e.data=t}))}
+function rebuild(animate){
+  const old=sim?sim.chrs.reduce((a,c)=>a+c.ch.length,0)+'|'+sim.chrs.length:'';
+  const prev=sim;build();
+  const now=sim.chrs.reduce((a,c)=>a+c.ch.length,0)+'|'+sim.chrs.length;
+  if(!prev||old!==now||(prev&&prev.chrs.some((c,i)=>c.kind!==sim.chrs[i].kind))){mkChEnts();resolveAll();shown=-1;show(step,sub,true)}
+  else{sim.chrs.forEach(c=>c.ch.forEach(t=>{ents[t.id].data=t}));resolveAll();shown=-1;show(step,sub,!animate)}}
+$('#next').onclick=nxt;$('#prev').onclick=prv;
+$('#slider').oninput=e=>{const v=+e.target.value,r=Math.round(v);scrub(fi(step,0),v);if(r!==sub){sub=r;info()}};
+$('#marks').onclick=e=>{const b=e.target.closest('button');if(b)show(step,+b.dataset.j)};
+$('#stepper').innerHTML=ST.map((s,i)=>'<button data-i="'+i+'" class="'+(i>=7&&i<=10?'m2':'')+'">'+s.s+'</button>').join('');
+$('#stepper').onclick=e=>{const b=e.target.closest('button');if(b)show(+b.dataset.i,0)};
+document.querySelectorAll('#modeSeg button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;document.querySelectorAll('#modeSeg button').forEach(x=>x.classList.toggle('on',x===b));rebuild(false)});
+['tri','noco','nos','poison'].forEach(k=>$('#o_'+k).onchange=e=>{opt[k]=e.target.checked?1:0;rebuild(false)});
+$('#dice').onclick=()=>{seed=Math.floor(Math.random()*1e9)+1;rebuild(true)};
+document.addEventListener('keydown',e=>{if(e.target.tagName==='TEXTAREA')return;if(e.target.type==='range')return;if(e.key==='ArrowRight')nxt();if(e.key==='ArrowLeft')prv()});
+document.addEventListener('click',e=>{
+  const q=e.target.closest('.quiz button');
+  if(q){const box=q.closest('.quiz'),good=box.dataset.good;box.querySelectorAll('button').forEach(b=>b.classList.remove('ok','no'));
+    q.classList.add(q.dataset.a===good?'ok':'no');
+    $('#fb').textContent=q.dataset.a===good?(good==='b'?'Richtig. Beim Crossing-over haben Chromatiden Abschnitte getauscht, daher stehen an den Enden unterschiedliche Allele (A und a).':'Richtig. Ohne Crossing-over sind die Schwesterchromatiden noch identisch. Schalte Crossing-over ein, um den Unterschied zur Mitose zu sehen.'):'Nicht ganz. Schau noch einmal auf die Buchstaben an den Enden der beiden Schwesterchromatiden und überlege, was in Meiose I schon getrennt wurde.'}
+  if(e.target.id==='restart')show(0,0)});
+rebuild(false);
+window.__dbg={states:()=>states,ents,FL};
+}
+</script>
+</body>
+</html>
